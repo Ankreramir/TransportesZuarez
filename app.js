@@ -8,11 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const revealGroups = [
       ".section-heading",
       ".service-card",
+      ".fleet-slider",
       ".trust-grid > div",
       ".statement-inner",
-      ".track-promo-inner",
       ".service-detail",
-      ".tracking-layout",
       ".contact-layout"
     ];
     const revealElements = document.querySelectorAll(revealGroups.join(", "));
@@ -47,6 +46,64 @@ document.addEventListener("DOMContentLoaded", () => {
       menuToggle.setAttribute("aria-label", isExpanded ? "Abrir menú" : "Cerrar menú");
       navigation.classList.toggle("is-open", !isExpanded);
     });
+  }
+
+  const slider = document.querySelector("[data-slider]");
+  if (slider) {
+    const track = slider.querySelector(".slider-track");
+    const slides = [...slider.querySelectorAll(".slider-slide")];
+    const thumbs = [...slider.querySelectorAll("[data-slider-goto]")];
+    const prevBtn = slider.querySelector("[data-slider-prev]");
+    const nextBtn = slider.querySelector("[data-slider-next]");
+    const counter = slider.querySelector("[data-slider-current]");
+    let currentIndex = 0;
+
+    const goToSlide = (nextIndex) => {
+      const total = slides.length;
+      currentIndex = ((nextIndex % total) + total) % total;
+      track.style.transform = `translateX(-${currentIndex * 100}%)`;
+      slides.forEach((slide, index) => {
+        slide.classList.toggle("is-active", index === currentIndex);
+      });
+      thumbs.forEach((thumb, index) => {
+        const active = index === currentIndex;
+        thumb.classList.toggle("is-active", active);
+        thumb.setAttribute("aria-selected", String(active));
+      });
+      if (counter) {
+        counter.textContent = String(currentIndex + 1).padStart(2, "0");
+      }
+    };
+
+    prevBtn?.addEventListener("click", () => goToSlide(currentIndex - 1));
+    nextBtn?.addEventListener("click", () => goToSlide(currentIndex + 1));
+    thumbs.forEach((thumb) => {
+      thumb.addEventListener("click", () => {
+        const target = Number(thumb.dataset.sliderGoto);
+        if (!Number.isNaN(target)) goToSlide(target);
+      });
+    });
+
+    slider.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goToSlide(currentIndex - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goToSlide(currentIndex + 1);
+      }
+    });
+
+    let touchStartX = 0;
+    track.addEventListener("touchstart", (event) => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+    track.addEventListener("touchend", (event) => {
+      const deltaX = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(deltaX) > 45) {
+        goToSlide(deltaX < 0 ? currentIndex + 1 : currentIndex - 1);
+      }
+    }, { passive: true });
   }
 
   const quoteForm = document.querySelector("#quote-form");
@@ -137,93 +194,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       result.append(icon, content, restart);
       quoteForm.reset();
-    });
-  }
-
-  const trackingForm = document.querySelector("#tracking-form");
-  if (trackingForm) {
-    trackingForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (!trackingForm.reportValidity()) return;
-      const code = new FormData(trackingForm).get("trackingCode").trim().toUpperCase();
-      const result = document.querySelector("#tracking-result");
-      const shipments = {
-        "SUZ-2048": {
-          status: "En ruta a la faena",
-          currentStep: 1,
-          description: "El traslado de personal va en camino hacia la faena minera.",
-          updatedAt: "Hoy, 10:30",
-          steps: ["Registro de demostración", "Hoy, 10:30", "Pendiente"]
-        },
-        "SUZ-7310": {
-          status: "Traslado finalizado",
-          currentStep: 2,
-          description: "El traslado de personal figura como finalizado en la faena.",
-          updatedAt: "Ayer, 16:15",
-          steps: ["Registro de demostración", "Ayer, 12:00", "Ayer, 16:15"]
-        }
-      };
-      const shipment = shipments[code];
-      result.className = shipment ? "form-result is-success tracking-card" : "form-result is-error";
-      result.textContent = "";
-      if (!shipment) {
-        result.textContent = "No encontramos ese código en esta demostración. Revisa que esté bien escrito o contáctanos para recibir ayuda.";
-        return;
-      }
-
-      const summary = document.createElement("div");
-      summary.className = "tracking-summary";
-      const heading = document.createElement("div");
-      heading.className = "tracking-heading";
-      const title = document.createElement("strong");
-      title.textContent = shipment.status;
-      const trackingCode = document.createElement("span");
-      trackingCode.className = "tracking-code";
-      trackingCode.textContent = code;
-      heading.append(title, trackingCode);
-      const description = document.createElement("span");
-      description.className = "tracking-description";
-      description.textContent = shipment.description;
-      const updatedAt = document.createElement("small");
-      updatedAt.className = "tracking-updated";
-      updatedAt.textContent = `Última actualización de demostración · ${shipment.updatedAt}`;
-      summary.append(heading, description, updatedAt);
-
-      const stepLabels = ["Punto de encuentro", "En ruta", "Llegada a faena"];
-      const timeline = document.createElement("ol");
-      timeline.className = "tracking-timeline";
-      timeline.setAttribute("aria-label", "Etapas del traslado de demostración");
-      shipment.steps.forEach((stepTime, index) => {
-        const step = document.createElement("li");
-        step.className = "tracking-step";
-        if (index < shipment.currentStep) {
-          step.classList.add("is-complete");
-        } else if (index === shipment.currentStep) {
-          step.classList.add("is-current");
-          step.setAttribute("aria-current", "step");
-        } else {
-          step.classList.add("is-upcoming");
-        }
-
-        const marker = document.createElement("span");
-        marker.className = "tracking-step-marker";
-        marker.setAttribute("aria-hidden", "true");
-        marker.textContent = index < shipment.currentStep ? "✓" : String(index + 1);
-        const details = document.createElement("span");
-        details.className = "tracking-step-details";
-        const label = document.createElement("strong");
-        label.textContent = stepLabels[index];
-        const time = document.createElement("small");
-        time.textContent = stepTime;
-        details.append(label, time);
-        step.append(marker, details);
-        timeline.append(step);
-      });
-
-      const demoNotice = document.createElement("small");
-      demoNotice.className = "tracking-demo-notice";
-      demoNotice.textContent = "Estados y horarios de ejemplo; no corresponden a un traslado real.";
-      result.append(summary, timeline, demoNotice);
     });
   }
 });
