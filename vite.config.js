@@ -9,6 +9,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, "index.html"),
         servicios: resolve(import.meta.dirname, "servicios.html"),
         contacto: resolve(import.meta.dirname, "contacto.html"),
+        flota: resolve(import.meta.dirname, "flota.html"),
       },
     },
   },

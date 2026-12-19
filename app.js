@@ -1,3 +1,5 @@
+const WHATSAPP_NUMBER = "56942298770";
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-year]").forEach((element) => {
     element.textContent = new Date().getFullYear();
@@ -12,6 +14,8 @@ document.addEventListener("DOMContentLoaded", () => {
       ".trust-grid > div",
       ".statement-inner",
       ".service-detail",
+      ".safety-card",
+      ".compliance-layout",
       ".contact-layout"
     ];
     const revealElements = document.querySelectorAll(revealGroups.join(", "));
@@ -30,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
       observer.observe(element);
     });
 
-    document.querySelectorAll(".service-cards, .trust-grid").forEach((group) => {
+    document.querySelectorAll(".service-cards, .trust-grid, .safety-grid").forEach((group) => {
       group.querySelectorAll(".scroll-reveal").forEach((element, index) => {
         element.style.setProperty("--reveal-delay", `${Math.min(index, 3) * 90}ms`);
       });
@@ -159,7 +163,21 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const name = new FormData(quoteForm).get("name");
+      const data = Object.fromEntries(new FormData(quoteForm));
+      const name = data.name;
+      const labels = [
+        ["name", "Nombre"], ["company", "Empresa"], ["email", "Correo"], ["phone", "Teléfono"],
+        ["service", "Servicio"], ["driver", "Conductor"], ["origin", "Origen"], ["destination", "Faena o destino"],
+        ["passengers", "Cantidad de personas"], ["frequency", "Frecuencia"], ["start", "Fecha de inicio"],
+        ["schedule", "Turnos y horarios"], ["message", "Detalle"]
+      ];
+      const lines = ["Hola, quiero cotizar un servicio con Transportes Zuárez.", ""];
+      labels.forEach(([key, label]) => {
+        const value = String(data[key] ?? "").trim();
+        if (value) lines.push(`${label}: ${value}`);
+      });
+      const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+
       const result = document.querySelector("#quote-result");
       result.className = "form-result is-success quote-confirmation";
       result.textContent = "";
@@ -172,9 +190,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const title = document.createElement("strong");
       title.textContent = `¡Gracias, ${name}!`;
       const message = document.createElement("span");
-      message.textContent = "El formulario se validó correctamente en esta demostración. Aún no se envió a Zuarez.";
+      message.textContent = "Abrimos WhatsApp con tu solicitud ya redactada. Presiona enviar allí para que llegue a Zuárez.";
       const note = document.createElement("small");
-      note.textContent = "Para recibir respuesta, conecta el formulario a un servicio de atención.";
+      note.append("¿No se abrió? ");
+      const fallback = document.createElement("a");
+      fallback.href = whatsappUrl;
+      fallback.target = "_blank";
+      fallback.rel = "noopener noreferrer";
+      fallback.textContent = "Abrir WhatsApp";
+      note.append(fallback);
       content.append(title, message, note);
       const restart = document.createElement("button");
       restart.className = "confirmation-restart";
@@ -193,7 +217,91 @@ document.addEventListener("DOMContentLoaded", () => {
         quoteForm.querySelector("#name").focus();
       });
       result.append(icon, content, restart);
+      window.open(whatsappUrl, "_blank", "noopener");
       quoteForm.reset();
     });
   }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const tabs = [...document.querySelectorAll(".fleet-tab")];
+  const stage = document.querySelector(".ficha-stage");
+  if (!tabs.length || !stage) return;
+
+  const sweep = stage.querySelector(".ficha-sweep");
+  const panels = tabs.map((tab) => document.getElementById(tab.dataset.ficha));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SWEEP_MS = 760;
+  let current = Math.max(0, tabs.findIndex((tab) => tab.dataset.ficha === location.hash.slice(1)));
+  let busy = false;
+
+  const paint = (index) => {
+    tabs.forEach((tab, i) => {
+      const active = i === index;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    panels.forEach((panel, i) => { panel.hidden = i !== index; });
+  };
+
+  const select = (index, { instant = false } = {}) => {
+    if (index === current || busy) return;
+    const direction = index > current ? 1 : -1;
+    const previous = current;
+    current = index;
+    history.replaceState(null, "", `#${tabs[index].dataset.ficha}`);
+
+    const bar = document.querySelector(".flota-bar");
+    const top = stage.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 24;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: reducedMotion || instant ? "auto" : "smooth" });
+
+    if (reducedMotion || instant || !sweep) {
+      paint(index);
+      return;
+    }
+
+    busy = true;
+    tabs.forEach((tab, i) => {
+      tab.classList.toggle("is-active", i === index);
+      tab.setAttribute("aria-selected", String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+    });
+    sweep.style.setProperty("--from", direction > 0 ? "-115%" : "115%");
+    sweep.style.setProperty("--to", direction > 0 ? "115%" : "-115%");
+    sweep.classList.remove("is-running");
+    void sweep.offsetWidth;
+    sweep.classList.add("is-running");
+
+    // a mitad del barrido (la ficha queda tapada) se cambia el contenido
+    window.setTimeout(() => {
+      panels[previous].hidden = true;
+      panels[index].hidden = false;
+    }, SWEEP_MS * 0.46);
+    window.setTimeout(() => {
+      sweep.classList.remove("is-running");
+      busy = false;
+    }, SWEEP_MS);
+  };
+
+  paint(current);
+  tabs[current].scrollIntoView?.({ block: "nearest", inline: "center" });
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => {
+      select(index);
+      tab.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
+    });
+    tab.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      tabs[next].focus();
+      select(next);
+    });
+  });
 });
