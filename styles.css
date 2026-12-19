@@ -821,3 +821,6 @@ a.contact-detail:hover strong { color: #ff7002; }
     linear-gradient(180deg, rgba(22,21,19,.86) 0%, rgba(22,21,19,.74) 55%, rgba(22,21,19,.95) 100%),
     url("/images/hero-bg.jpg") 70% 60% / cover no-repeat; }
 }
+
+/* el título de la ficha siempre en blanco, también dentro de secciones claras */
+.is-soft .ficha-title h3, .is-light .ficha-title h3 { color: #fff; }
