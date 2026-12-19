@@ -305,3 +305,64 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+  const hero = document.querySelector("[data-hero-slider]");
+  if (!hero) return;
+  const track = hero.querySelector(".hero-track");
+  const slides = [...hero.querySelectorAll(".hero-slide")];
+  const dots = [...hero.querySelectorAll("[data-hero-goto]")];
+  const counter = hero.querySelector("[data-hero-current]");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const INTERVAL = 6000;
+  let index = 0;
+  let timer = null;
+
+  const go = (next) => {
+    index = ((next % slides.length) + slides.length) % slides.length;
+    track.style.transform = `translateX(-${index * 100}%)`;
+    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+    if (counter) counter.textContent = String(index + 1).padStart(2, "0");
+  };
+  const stop = () => { window.clearInterval(timer); timer = null; };
+  const start = () => {
+    if (reducedMotion || document.hidden) return;
+    stop();
+    timer = window.setInterval(() => go(index + 1), INTERVAL);
+  };
+
+  // se cargan todas las fotos al terminar la portada para que el cambio no parpadee
+  window.addEventListener("load", () => {
+    slides.forEach((slide) => { const img = slide.querySelector("img"); if (img) img.loading = "eager"; });
+  });
+
+  dots.forEach((dot) => dot.addEventListener("click", () => { go(Number(dot.dataset.heroGoto)); start(); }));
+  hero.addEventListener("focusin", stop);
+  hero.addEventListener("focusout", start);
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+
+  let touchStartX = 0;
+  track.addEventListener("touchstart", (event) => { touchStartX = event.changedTouches[0].clientX; }, { passive: true });
+  track.addEventListener("touchend", (event) => {
+    const delta = event.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(delta) > 40) { go(delta < 0 ? index + 1 : index - 1); start(); }
+  }, { passive: true });
+
+  go(0);
+  start();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const hero = document.querySelector(".hero");
+  if (!hero || !hero.querySelector(".hero-bg")) return;
+  let ticking = false;
+  const update = () => {
+    const progress = Math.min(1, Math.max(0, window.scrollY / (hero.offsetHeight * 0.5)));
+    hero.style.setProperty("--bg-opacity", (1 - progress).toFixed(3));
+    ticking = false;
+  };
+  window.addEventListener("scroll", () => {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+});
