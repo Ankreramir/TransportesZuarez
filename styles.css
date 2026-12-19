@@ -676,3 +676,23 @@ a.contact-detail:hover strong { color: #ff7002; }
 .contact-steps li { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .contact-steps b { width: 26px; height: 26px; display: grid; flex: 0 0 26px; place-items: center; border-radius: 50%; background: #2a2826; color: #ff7002; font-size: 12px; }
 .confirmation-copy small a { color: #ff7002; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Portada con foto de fondo ---------- */
+.hero { background:
+  linear-gradient(90deg, rgba(22,21,19,.95) 0%, rgba(22,21,19,.84) 34%, rgba(22,21,19,.34) 62%, rgba(22,21,19,.10) 100%),
+  linear-gradient(0deg, rgba(22,21,19,.92) 0%, rgba(22,21,19,0) 30%),
+  url("/images/hero-portada.jpg") 78% 58% / cover no-repeat #161513; }
+.hero-grid { grid-template-columns: 1fr; min-height: 600px; padding-top: 64px; padding-bottom: 72px; }
+.hero-copy { max-width: 560px; }
+.hero h1 { text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.hero-copy > p { color: #d9d3c9; }
+.hero-bottom { position: relative; border-top-color: #ffffff26; color: #cfc8bd; }
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; min-height: 520px; }
+}
+@media (max-width: 680px) {
+  .hero { background:
+    linear-gradient(180deg, rgba(22,21,19,.86) 0%, rgba(22,21,19,.72) 55%, rgba(22,21,19,.94) 100%),
+    url("/images/hero-portada.jpg") 70% 60% / cover no-repeat #161513; }
+  .hero-grid { min-height: 0; padding-top: 48px; padding-bottom: 36px; }
+}
